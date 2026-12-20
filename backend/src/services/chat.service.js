@@ -78,7 +78,18 @@ async function loadEscalationContext({ sessionId, clientHash }) {
   };
 }
 
-export async function handleMessage({ message, sessionId, language, intent = null, deviceId = null, clientHash = null, user = null, onReplyDelta = undefined }) {
+/** Plafond WhatsApp : le numéro est vérifié par Meta (pas de compte Kim), donc plafond horaire par conversation au lieu des 5 questions anonymes. */
+const WHATSAPP_QUOTA_LIMITS = { ...DEFAULT_QUOTA_LIMITS, accountPerHour: 30 };
+
+async function loadWhatsAppUsage(sessionId) {
+  const [usage] = await query(
+    `SELECT COUNT(*) AS COUNT_LAST_HOUR FROM CHAT_LOGS WHERE SESSION_ID = ? AND FROM_FAQ = FALSE AND CREATED_AT > NOW() - INTERVAL '1 hour'`,
+    [sessionId],
+  );
+  return { sessionCount: 0, deviceCount: 0, clientCountLastHour: 0, accountCountLastHour: Number(usage.count_last_hour) };
+}
+
+export async function handleMessage({ message, sessionId, language, intent = null, deviceId = null, clientHash = null, user = null, channel = 'web', onReplyDelta = undefined }) {
   const preferredLanguage = SUPPORTED_LANGUAGES.includes(language) ? language : 'fr';
   const userId = user?.role === USER_ROLES.VISITOR ? user.sub : null;
   const identity = { sessionId, deviceId, clientHash, userId };
@@ -92,11 +103,12 @@ export async function handleMessage({ message, sessionId, language, intent = nul
   }
 
   // Quota d'usage : 5 questions anonymes, plafond par réseau, plafond par compte (429 + message dans la langue du visiteur).
+  const isWhatsApp = channel === 'whatsapp';
   const quota = evaluateQuota({
     isAdministrator: user?.role === USER_ROLES.ADMINISTRATOR,
-    isAuthenticated: Boolean(user),
-    usage: await loadUsage(identity),
-    limits: DEFAULT_QUOTA_LIMITS,
+    isAuthenticated: isWhatsApp || Boolean(user),
+    usage: isWhatsApp ? await loadWhatsAppUsage(sessionId) : await loadUsage(identity),
+    limits: isWhatsApp ? WHATSAPP_QUOTA_LIMITS : DEFAULT_QUOTA_LIMITS,
   });
   if (!quota.allowed) {
     throw new AppError(429, noticeText(quota.reason, preferredLanguage), { limit: DEFAULT_QUOTA_LIMITS.anonymousQuestions, loginRequired: quota.reason !== 'account_cap' },

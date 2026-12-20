@@ -14,6 +14,8 @@ const OPEN_STATUSES = ['En attente de validation humaine', "Liste d'attente", 'N
 
 const rules = [
   ['conversations avec Kim', 'CHAT_LOGS', 'CREATED_AT < NOW() - make_interval(months => ?)', [chatMonths]],
+  ['messages WhatsApp déjà traités (anti-doublon)', 'WHATSAPP_PROCESSED_MESSAGES', 'PROCESSED_AT < NOW() - INTERVAL \'7 days\'', []],
+  ['contacts WhatsApp', 'WHATSAPP_CONTACTS', 'LAST_MESSAGE_AT < NOW() - make_interval(months => ?)', [chatMonths]],
   ['jetons de compte expirés ou utilisés', 'ACCOUNT_TOKENS', '(EXPIRES_AT < NOW() - INTERVAL \'7 days\' OR USED_AT IS NOT NULL)', []],
   ['demandes de salle traitées', 'ROOM_REQUESTS', 'STATUS <> ALL(?::text[]) AND CREATED_AT < NOW() - make_interval(months => ?)', [OPEN_STATUSES, requestMonths]],
   ['pré-inscriptions traitées', 'ACTIVITY_REGISTRATIONS', 'STATUS <> ALL(?::text[]) AND SUBMITTED_AT < NOW() - make_interval(months => ?)', [OPEN_STATUSES, requestMonths]],

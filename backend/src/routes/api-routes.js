@@ -21,6 +21,7 @@ import { evaluationOnly } from '../middlewares/evaluation.middleware.js';
 import * as knowledgeGapsController from '../controllers/knowledge-gaps.controller.js';
 import * as evaluationController from '../controllers/evaluation.controller.js';
 import * as dashboardAndMonitoringController from '../controllers/dashboard-and-monitoring.controller.js';
+import * as whatsAppController from '../controllers/whatsapp.controller.js';
 
 const router = Router();
 
@@ -57,6 +58,10 @@ router.get('/chat/session/:sessionId/human-messages', limitRequests(60_000, 60),
 
 // --- Mode évaluation (golden dataset, RAGAS) : actif seulement si EVAL_API_KEY est défini ---
 router.post('/eval/chat', evaluationOnly, limitRequests(60_000, 60), validateBody(bodySchemas.evaluationMessageSchema), evaluationController.evaluateMessage);
+
+// --- Canal WhatsApp (API Cloud de Meta) : actif seulement si WHATSAPP_VERIFY_TOKEN est défini ---
+router.get('/whatsapp/webhook', whatsAppController.whatsAppEnabledOnly, limitRequests(60_000, 60), whatsAppController.verifyWebhook);
+router.post('/whatsapp/webhook', whatsAppController.whatsAppEnabledOnly, limitRequests(60_000, 600), whatsAppController.receiveWebhook);
 
 // --- Consultation publique : salles, formations, horaires ---
 router.get('/rooms', roomsController.listRooms);

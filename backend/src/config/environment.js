@@ -36,6 +36,16 @@ export const env = {
   evaluation: {
     apiKey: process.env.EVAL_API_KEY?.trim() || null,
   },
+  // Canal WhatsApp (API Cloud de Meta) : désactivé tant que WHATSAPP_VERIFY_TOKEN n'est pas défini (les routes répondent 404).
+  whatsapp: {
+    verifyToken: process.env.WHATSAPP_VERIFY_TOKEN?.trim() || null,       // texte secret choisi par vous, recopié dans Meta
+    appSecret: process.env.WHATSAPP_APP_SECRET?.trim() || null,           // « Clé secrète de l'application » (Paramètres > Général)
+    accessToken: process.env.WHATSAPP_ACCESS_TOKEN?.trim() || null,       // jeton d'envoi des réponses (Configuration de l'API)
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() || null,  // identifiant du numéro émetteur (pas le numéro lui-même)
+    graphApiVersion: process.env.WHATSAPP_GRAPH_API_VERSION?.trim() || 'v21.0',
+    // Pour une démonstration sans signature (outil de test du tableau de bord) : laisser « true » (défaut) en production.
+    requireSignature: process.env.WHATSAPP_REQUIRE_SIGNATURE?.trim().toLowerCase() !== 'false',
+  },
 };
 
 export const DATABASE_VARIABLE_NAMES = ['DATABASE_URL'];

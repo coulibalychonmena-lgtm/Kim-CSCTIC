@@ -29,6 +29,11 @@ services:
       - { key: MAIL_FROM, sync: false }
       - { key: PUBLIC_SITE_URL, sync: false }
       - { key: EVAL_API_KEY, sync: false }
+      # Canal WhatsApp (API Cloud de Meta) : facultatif, désactivé tant que WHATSAPP_VERIFY_TOKEN est vide
+      - { key: WHATSAPP_VERIFY_TOKEN, sync: false }
+      - { key: WHATSAPP_APP_SECRET, sync: false }
+      - { key: WHATSAPP_ACCESS_TOKEN, sync: false }
+      - { key: WHATSAPP_PHONE_NUMBER_ID, sync: false }
       # URL du site statique, ex. https://kim-web.onrender.com (plusieurs valeurs séparées par des virgules ; « * » = toutes)
       - { key: FRONTEND_URL, sync: false }
 

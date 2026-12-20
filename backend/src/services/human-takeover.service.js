@@ -1,6 +1,7 @@
 import { query } from '../config/database.js';
 import { AppError } from '../middlewares/error.middleware.js';
 import { generateIdentifier } from '../utils/identifier-generation.js';
+import { findWhatsAppRecipient, isWhatsAppSession, sendWhatsAppText } from './whatsapp-sender.service.js';
 
 const SESSION_ID_PATTERN = /^[\w-]{1,64}$/;
 
@@ -35,6 +36,13 @@ export async function sendHumanReply(sessionId, message) {
   await startTakeover(sessionId);
   const messageId = generateIdentifier();
   await query('INSERT INTO HUMAN_MESSAGES (ID, SESSION_ID, MESSAGE) VALUES (?, ?, ?)', [messageId, sessionId, message]);
+  // Conversation venue de WhatsApp : la réponse de l'agent part aussi sur le téléphone du contact
+  // (Meta n'autorise un texte libre que dans les 24 h qui suivent le dernier message du contact).
+  if (isWhatsAppSession(sessionId)) {
+    const recipient = await findWhatsAppRecipient(sessionId);
+    if (!recipient) throw new AppError(404, 'Numéro WhatsApp introuvable pour cette conversation.');
+    await sendWhatsAppText({ to: recipient, markdown: message });
+  }
   return { id: messageId };
 }
 
