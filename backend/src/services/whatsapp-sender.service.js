@@ -32,6 +32,7 @@ export async function sendWhatsAppText({ to, markdown, phoneNumberId = env.whats
     return { sent: false, simulated: true };
   }
   for (const chunk of chunks) await postToGraphApi({ to, type: 'text', text: { body: chunk, preview_url: false } }, phoneNumberId);
+  console.log(`[WHATSAPP] réponse envoyée à Meta (${chunks.length} message(s)).`);
   return { sent: true, simulated: false };
 }
 

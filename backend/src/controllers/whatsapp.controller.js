@@ -21,7 +21,12 @@ export function verifyWebhook(request, response, next) {
   const token = request.query['hub.verify_token'] || '';
   const challenge = request.query['hub.challenge'];
   const tokenMatches = timingSafeEqual(digest(token), digest(env.whatsapp.verifyToken));
-  if (mode !== 'subscribe' || !challenge || !tokenMatches) return next(new AppError(403, 'Jeton de vérification invalide.'));
+  if (mode !== 'subscribe' || !challenge || !tokenMatches) {
+    // Appel sans les paramètres de Meta (ex. page ouverte dans un navigateur) ou jeton différent de WHATSAPP_VERIFY_TOKEN.
+    console.warn(`[WHATSAPP] vérification refusée : mode=${mode ?? 'absent'}, jeton ${token ? 'différent de WHATSAPP_VERIFY_TOKEN' : 'absent'}`);
+    return next(new AppError(403, 'Jeton de vérification invalide.'));
+  }
+  console.log('[WHATSAPP] vérification du webhook acceptée (Meta a validé l\'URL de rappel).');
   return response.status(200).type('text/plain').send(String(challenge));
 }
 
@@ -31,10 +36,15 @@ export function verifyWebhook(request, response, next) {
  */
 export function receiveWebhook(request, response, next) {
   if (env.whatsapp.requireSignature) {
+    if (!env.whatsapp.appSecret) console.error('[WHATSAPP] appel reçu mais WHATSAPP_APP_SECRET est vide sur Render.');
     if (!env.whatsapp.appSecret) return next(new AppError(503, 'WHATSAPP_APP_SECRET manquant : impossible de vérifier la signature de Meta.'));
     const valid = isSignatureValid({ rawBody: request.rawBody, signatureHeader: request.get('x-hub-signature-256'), appSecret: env.whatsapp.appSecret });
-    if (!valid) return next(new AppError(401, 'Signature Meta invalide.'));
+    if (!valid) {
+      console.error(`[WHATSAPP] appel reçu mais signature invalide (${request.get('x-hub-signature-256') ? 'WHATSAPP_APP_SECRET différent de la clé secrète de l\'application Meta' : 'en-tête X-Hub-Signature-256 absent : appel qui ne vient pas de Meta'}).`);
+      return next(new AppError(401, 'Signature Meta invalide.'));
+    }
   }
+  console.log('[WHATSAPP] appel de Meta reçu et accepté.');
   response.sendStatus(200);
   processWhatsAppPayload(request.body).catch((error) => console.error('[WHATSAPP]', error));
   return undefined;

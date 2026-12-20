@@ -63,8 +63,15 @@ async function answerOneTextMessage(incoming) {
 /** Traite un appel de Meta : chaque message texte reçoit la réponse de Kim ; les médias reçoivent une réponse polie. */
 export async function processWhatsAppPayload(payload) {
   const outcomes = [];
-  for (const incoming of extractIncomingTextMessages(payload)) outcomes.push(await answerOneTextMessage(incoming));
-  for (const unsupported of extractUnsupportedMessages(payload)) {
+  const textMessages = extractIncomingTextMessages(payload);
+  const unsupportedMessages = extractUnsupportedMessages(payload);
+  console.log(`[WHATSAPP] ${textMessages.length} message(s) texte, ${unsupportedMessages.length} message(s) non texte dans cet appel.`);
+  for (const incoming of textMessages) {
+    const outcome = await answerOneTextMessage(incoming);
+    console.log(`[WHATSAPP] message ${incoming.messageId} : ${JSON.stringify({ ...outcome, sessionId: undefined })}`);
+    outcomes.push(outcome);
+  }
+  for (const unsupported of unsupportedMessages) {
     if (!(await claimMessage(unsupported.messageId))) continue;
     await sendWhatsAppText({ to: unsupported.senderId, markdown: UNSUPPORTED_MESSAGE_REPLY.fr, phoneNumberId: unsupported.phoneNumberId || undefined }).catch((error) => console.warn('[WHATSAPP]', error.message));
     outcomes.push({ unsupported: true });
