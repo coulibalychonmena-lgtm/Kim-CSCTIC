@@ -84,6 +84,13 @@ export function splitForWhatsApp(text, maximumLength = WHATSAPP_MAXIMUM_TEXT_LEN
   return chunks;
 }
 
+/** Lien « wa.me » qui ouvre la conversation WhatsApp avec le Centre (le texte prérempli est facultatif). */
+export function buildWhatsAppLink(publicNumber, prefilledText = '') {
+  const digits = String(publicNumber || '').replace(/\D/g, '');
+  if (!digits) return null;
+  return `https://wa.me/${digits}${prefilledText ? `?text=${encodeURIComponent(prefilledText)}` : ''}`;
+}
+
 /** Identifiant de conversation Kim pour un numéro WhatsApp : « wa- » + empreinte du numéro (le numéro lui-même n'est pas l'identifiant). */
 export function sessionIdForWhatsAppSender(senderId, hashFunction) {
   return `wa-${hashFunction(senderId).slice(0, 40)}`;

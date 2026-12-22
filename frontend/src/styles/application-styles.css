@@ -372,7 +372,8 @@ img { height: auto; }
 .feedback { display: flex; align-items: center; gap: .35rem; margin-top: .25rem; font-size: .8rem; }
 .feedback__btn { border: 1px solid transparent; background: none; border-radius: 999px; padding: .1rem .45rem; font-size: 1rem; cursor: pointer; opacity: .55; }
 .feedback__btn:hover, .feedback__btn:focus-visible, .feedback__btn.is-active { opacity: 1; border-color: var(--orange, #f04c23); }
-.chat__tools { display: flex; justify-content: flex-end; padding: .35rem .75rem 0; }
+.chat__tools { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem; padding: .35rem .75rem 0; }
+.chat__whatsapp { color: #128c7e; font-weight: 600; }
 .stats__title { margin: 1rem 0 .25rem; font-size: 1rem; }
 
 /* Mobile : en-tête réduit, chat qui occupe l'écran (le catalogue passe dessous) */

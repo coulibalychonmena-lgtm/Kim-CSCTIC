@@ -1,7 +1,7 @@
 import { query } from '../config/database.js';
 import { listHumanMessages, isTakeoverActive } from './human-takeover.service.js';
 
-const CHAT_LOG_COLUMNS = 'ID, SESSION_ID, USER_MESSAGE, KIM_RESPONSE, DETECTED_LANGUAGE, CITED_SOURCE, NEEDS_HUMAN, CREATED_AT';
+const CHAT_LOG_COLUMNS = 'ID, SESSION_ID, USER_MESSAGE, KIM_RESPONSE, DETECTED_LANGUAGE, CITED_SOURCE, NEEDS_HUMAN, CHANNEL, CREATED_AT';
 
 export const listFlaggedChats = () =>
   query(`SELECT ${CHAT_LOG_COLUMNS} FROM CHAT_LOGS WHERE NEEDS_HUMAN = TRUE ORDER BY CREATED_AT DESC LIMIT 200`);

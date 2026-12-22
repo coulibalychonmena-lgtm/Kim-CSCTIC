@@ -42,6 +42,7 @@ export const env = {
     appSecret: process.env.WHATSAPP_APP_SECRET?.trim() || null,           // « Clé secrète de l'application » (Paramètres > Général)
     accessToken: process.env.WHATSAPP_ACCESS_TOKEN?.trim() || null,       // jeton d'envoi des réponses (Configuration de l'API)
     phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() || null,  // identifiant du numéro émetteur (pas le numéro lui-même)
+    publicNumber: (process.env.WHATSAPP_PUBLIC_NUMBER || '').replace(/\D/g, '') || null, // numéro affiché au public, chiffres seuls avec indicatif (ex. 2250700000000)
     graphApiVersion: process.env.WHATSAPP_GRAPH_API_VERSION?.trim() || 'v21.0',
     // Pour une démonstration sans signature (outil de test du tableau de bord) : laisser « true » (défaut) en production.
     requireSignature: process.env.WHATSAPP_REQUIRE_SIGNATURE?.trim().toLowerCase() !== 'false',

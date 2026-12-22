@@ -6,6 +6,7 @@ const extractData = (responseBody) => responseBody.data;
 const withLanguage = (path, lang) => (lang && lang !== 'fr' ? `${path}${path.includes('?') ? '&' : '?'}lang=${encodeURIComponent(lang)}` : path);
 
 export const publicService = {
+  getChannels: () => sendApiRequest('/channels').then(extractData),
   listRooms: (lang) => sendApiRequest(withLanguage('/rooms', lang)).then(extractData),
   listActivities: (lang) => sendApiRequest(withLanguage('/activities', lang)).then(extractData),
   listOpeningHours: () => sendApiRequest('/opening-hours').then(extractData),

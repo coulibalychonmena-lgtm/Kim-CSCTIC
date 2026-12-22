@@ -1,10 +1,16 @@
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { env } from '../config/environment.js';
 import { AppError } from '../middlewares/error.middleware.js';
-import { isSignatureValid } from '../utils/whatsapp-message-format.js';
+import { isSignatureValid, buildWhatsAppLink } from '../utils/whatsapp-message-format.js';
 import { processWhatsAppPayload } from '../services/whatsapp.service.js';
 
 const digest = (value) => createHash('sha256').update(String(value)).digest();
+
+/** GET /api/v1/channels : canaux ouverts au public (le site s'en sert pour proposer « Continuer sur WhatsApp »). Aucun secret n'y figure. */
+export function getPublicChannels(_request, response) {
+  const whatsappLink = env.whatsapp.verifyToken ? buildWhatsAppLink(env.whatsapp.publicNumber, 'Bonjour Kim') : null;
+  response.json({ data: { web: true, whatsapp: { enabled: Boolean(whatsappLink), link: whatsappLink } } });
+}
 
 /** Sans WHATSAPP_VERIFY_TOKEN, le canal n'existe pas (404), comme le mode évaluation. */
 export function whatsAppEnabledOnly(_request, _response, next) {

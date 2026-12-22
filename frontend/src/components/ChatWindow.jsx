@@ -6,6 +6,7 @@ import MessageBubble from './MessageBubble.jsx';
 import TypingIndicator from './TypingIndicator.jsx';
 import SuggestionChips from './SuggestionChips.jsx';
 import { useBackendStatus } from '../context/BackendStatusContext.jsx';
+import { publicService } from '../services/publicService.js';
 
 /** Pendant le chargement, Kim est déjà là : message d'accueil visible, saisie bloquée quelques instants. */
 function LoadingNote() {
@@ -41,7 +42,11 @@ export default function ChatWindow() {
   const { isReady } = useBackendStatus();
   const [draft, setDraft] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [whatsappLink, setWhatsappLink] = useState(null);
   const endRef = useRef(null);
+
+  // Canal WhatsApp ouvert par le Centre : le site propose de continuer la conversation sur le téléphone. Sans réponse, le bouton n'apparaît pas.
+  useEffect(() => { publicService.getChannels().then((channels) => setWhatsappLink(channels?.whatsapp?.enabled ? channels.whatsapp.link : null)).catch(() => {}); }, []);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, typing, isReady]);
 
@@ -59,6 +64,7 @@ export default function ChatWindow() {
   return (
     <section className="chat" aria-label="Kim">
       <div className="chat__tools">
+        {whatsappLink && <a className="btn btn--ghost btn--small chat__whatsapp" href={whatsappLink} target="_blank" rel="noopener noreferrer">{translate('continue_on_whatsapp')}</a>}
         <button type="button" className="btn btn--ghost btn--small" onClick={() => setHistoryOpen(true)} aria-haspopup="dialog">{translate('history_title')}</button>
         {messages.length > 0 && <button type="button" className="btn btn--ghost btn--small" onClick={startNewConversation} disabled={typing}>{translate('new_conversation')}</button>}
       </div>

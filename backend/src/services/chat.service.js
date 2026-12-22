@@ -24,14 +24,14 @@ async function recordExchange(exchange) {
   const exchangeId = generateIdentifier();
   await query(
     `INSERT INTO CHAT_LOGS (ID, SESSION_ID, USER_MESSAGE, KIM_RESPONSE, DETECTED_LANGUAGE, CITED_SOURCE, NEEDS_HUMAN,
-                            AGENT_OFFERED, ESCALATION_REASON, REQUEST_CATEGORY, CLIENT_HASH, DEVICE_ID, USER_ID, FROM_FAQ, RESPONSE_MS)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            AGENT_OFFERED, ESCALATION_REASON, REQUEST_CATEGORY, CLIENT_HASH, DEVICE_ID, USER_ID, FROM_FAQ, RESPONSE_MS, CHANNEL)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       exchangeId, exchange.sessionId, exchange.message, exchange.reply, exchange.language,
       (exchange.sources || []).map((source) => source.url).join(' | ').slice(0, 500) || null, Boolean(exchange.needsHuman),
       Boolean(exchange.agentOffered), exchange.escalationReason || null, exchange.category || null,
       exchange.clientHash || null, exchange.deviceId || null, exchange.userId || null, Boolean(exchange.fromFaq),
-      exchange.responseMs ?? null,
+      exchange.responseMs ?? null, exchange.channel === 'whatsapp' ? 'whatsapp' : 'web',
     ],
   );
   return exchangeId;
@@ -92,7 +92,7 @@ async function loadWhatsAppUsage(sessionId) {
 export async function handleMessage({ message, sessionId, language, intent = null, deviceId = null, clientHash = null, user = null, channel = 'web', onReplyDelta = undefined }) {
   const preferredLanguage = SUPPORTED_LANGUAGES.includes(language) ? language : 'fr';
   const userId = user?.role === USER_ROLES.VISITOR ? user.sub : null;
-  const identity = { sessionId, deviceId, clientHash, userId };
+  const identity = { sessionId, deviceId, clientHash, userId, channel };
 
   // Un agent a repris la main : Kim se tait, le message est transmis à l'agent (hors quota).
   if (await isTakeoverActive(sessionId)) {

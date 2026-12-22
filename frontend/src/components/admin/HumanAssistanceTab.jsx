@@ -78,7 +78,7 @@ export default function HumanAssistanceTab() {
       <div className="cards">
         {flaggedChats?.map((chatLog) => (
           <article key={chatLog.id} className="card">
-            <p className="muted">{formatDateTime(chatLog.created_at)} · langue : {chatLog.detected_language || '—'}</p>
+            <p className="muted">{formatDateTime(chatLog.created_at)} · canal : {chatLog.channel === 'whatsapp' ? 'WhatsApp' : 'Site web'} · langue : {chatLog.detected_language || '—'}</p>
             <p><strong>Usager :</strong> {chatLog.user_message}</p>
             {chatLog.kim_response && <p><strong>Kim :</strong> {chatLog.kim_response}</p>}
             <button type="button" className="btn btn--small btn--primary" onClick={() => setOpenedSessionId(chatLog.session_id)}>Ouvrir la conversation</button>

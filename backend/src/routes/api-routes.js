@@ -60,6 +60,7 @@ router.get('/chat/session/:sessionId/human-messages', limitRequests(60_000, 60),
 router.post('/eval/chat', evaluationOnly, limitRequests(60_000, 60), validateBody(bodySchemas.evaluationMessageSchema), evaluationController.evaluateMessage);
 
 // --- Canal WhatsApp (API Cloud de Meta) : actif seulement si WHATSAPP_VERIFY_TOKEN est défini ---
+router.get('/channels', limitRequests(60_000, 60), whatsAppController.getPublicChannels);
 router.get('/whatsapp/webhook', whatsAppController.whatsAppEnabledOnly, limitRequests(60_000, 60), whatsAppController.verifyWebhook);
 router.post('/whatsapp/webhook', whatsAppController.whatsAppEnabledOnly, limitRequests(60_000, 600), whatsAppController.receiveWebhook);
 

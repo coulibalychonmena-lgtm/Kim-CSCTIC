@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import {
-  isSignatureValid, extractIncomingTextMessages, extractUnsupportedMessages, markdownToWhatsApp, splitForWhatsApp, sessionIdForWhatsAppSender,
+  isSignatureValid, buildWhatsAppLink, extractIncomingTextMessages, extractUnsupportedMessages, markdownToWhatsApp, splitForWhatsApp, sessionIdForWhatsAppSender,
 } from '../src/utils/whatsapp-message-format.js';
 
 const APP_SECRET = 'secret-de-test-meta';
@@ -60,22 +60,29 @@ test('identifiant de conversation : stable, valide et sans le numéro', () => {
   assert.equal(sessionId, sessionIdForWhatsAppSender('2250574005511', hash));
 });
 
+test('lien WhatsApp public : chiffres seuls, texte encodé, vide sans numéro', () => {
+  assert.equal(buildWhatsAppLink('+1 (555) 184-8557', 'Bonjour Kim'), 'https://wa.me/15551848557?text=Bonjour%20Kim');
+  assert.equal(buildWhatsAppLink('2250574005511'), 'https://wa.me/2250574005511');
+  assert.equal(buildWhatsAppLink(''), null);
+});
+
 // ---------- Routes HTTP du webhook (sans base de données : on ne vérifie que la vérification Meta et la signature) ----------
 let server;
 let baseUrl;
 before(async () => {
   Object.assign(process.env, {
     DATABASE_URL: 'postgresql://test:test@127.0.0.1:1/test', GEMINI_API_KEY: 'x', JWT_SECRET: 'x',
-    WHATSAPP_VERIFY_TOKEN: VERIFY_TOKEN, WHATSAPP_APP_SECRET: APP_SECRET,
+    WHATSAPP_VERIFY_TOKEN: VERIFY_TOKEN, WHATSAPP_APP_SECRET: APP_SECRET, WHATSAPP_PUBLIC_NUMBER: '+1 555 184 8557',
   });
   delete process.env.WHATSAPP_ACCESS_TOKEN;
   const { default: express } = await import('express');
-  const { verifyWebhook, receiveWebhook, whatsAppEnabledOnly } = await import('../src/controllers/whatsapp.controller.js');
+  const { verifyWebhook, receiveWebhook, whatsAppEnabledOnly, getPublicChannels } = await import('../src/controllers/whatsapp.controller.js');
   const { errorHandler } = await import('../src/middlewares/error.middleware.js');
   const app = express();
   app.use(express.json({ verify: (request, _response, rawBody) => { request.rawBody = rawBody; } }));
   app.get('/api/v1/whatsapp/webhook', whatsAppEnabledOnly, verifyWebhook);
   app.post('/api/v1/whatsapp/webhook', whatsAppEnabledOnly, receiveWebhook);
+  app.get('/api/v1/channels', getPublicChannels);
   app.use(errorHandler);
   await new Promise((resolve) => { server = app.listen(0, resolve); });
   baseUrl = `http://127.0.0.1:${server.address().port}/api/v1/whatsapp/webhook`;
@@ -104,4 +111,10 @@ test('POST : bonne signature -> 200 immédiat', async () => {
   const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [] });
   const response = await fetch(baseUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': sign(Buffer.from(body)) }, body });
   assert.equal(response.status, 200);
+});
+
+test('GET /channels : le site apprend que WhatsApp est ouvert et reçoit le lien, sans aucun secret', async () => {
+  const response = await fetch(baseUrl.replace('/whatsapp/webhook', '/channels'));
+  const { data } = await response.json();
+  assert.deepEqual(data, { web: true, whatsapp: { enabled: true, link: 'https://wa.me/15551848557?text=Bonjour%20Kim' } });
 });
